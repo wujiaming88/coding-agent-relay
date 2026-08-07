@@ -24,6 +24,10 @@ export async function mergeBase(root: string, current: string, base: string): Pr
   return (await git(root, ['merge-base', current, `origin/${base}`], true)) || await head(root);
 }
 export async function status(root: string): Promise<string> { return git(root, ['status', '--porcelain=v1', '--untracked-files=all']); }
+export async function untrackedFiles(root: string): Promise<string[]> {
+  const output = await git(root, ['ls-files', '--others', '--exclude-standard', '-z'], true);
+  return output ? output.split('\0').filter(Boolean) : [];
+}
 export async function isPushed(root: string, current: string): Promise<boolean> {
   const upstream = await git(root, ['rev-parse', '--abbrev-ref', `${current}@{upstream}`], true); if (!upstream) return false;
   return (await git(root, ['rev-list', '--count', `${upstream}..HEAD`], true)) === '0' && (await git(root, ['rev-parse', upstream], true)) === await head(root);
