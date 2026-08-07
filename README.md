@@ -16,11 +16,48 @@ Windows and Patch Mode are intentionally unsupported.
 
 ## Install
 
+### Published npm release
+
+After a release is published, install its explicit version:
+
 ```bash
-npm install -g agentrelay
+npm install -g agentrelay@<version>
 ```
 
-The installer best-effort installs the bundled AgentRelay Skill for detected Claude Code, Codex and OpenCode installations. Installation makes the capability available but does **not** activate it in any repository.
+### Quick install from the official GitHub source
+
+Until the npm package is published, download and inspect the installer before running it:
+
+```bash
+curl -fsSLo /tmp/agentrelay-install.sh \
+  https://raw.githubusercontent.com/wujiaming88/coding-agent-relay/main/scripts/install.sh
+less /tmp/agentrelay-install.sh
+sh /tmp/agentrelay-install.sh
+```
+
+For a reproducible install, pin a release tag or commit:
+
+```bash
+AGENTRELAY_REF=<tag-or-commit> sh /tmp/agentrelay-install.sh
+```
+
+The script requires macOS or Linux, Node.js 20+, npm, tar, and curl or wget. It never uses `sudo`, edits shell profiles, or activates a repository. If the npm global prefix is not user-writable, select one explicitly:
+
+```bash
+AGENTRELAY_NPM_PREFIX="$HOME/.local" sh /tmp/agentrelay-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+A trusted local checkout can be installed without downloading source:
+
+```bash
+AGENTRELAY_SOURCE_DIR="$PWD" AGENTRELAY_NPM_PREFIX="$HOME/.local" \
+  sh scripts/install.sh
+```
+
+Verify or refresh managed Skills with `relay --version` and `relay skills install --target all`. Uninstall the CLI with `npm uninstall -g agentrelay` (add `--prefix "$HOME/.local"` when applicable). Managed Skill copies can be removed separately from `~/.claude/skills/agentrelay`, `~/.codex/skills/agentrelay`, and `~/.config/opencode/skills/agentrelay` if desired.
+
+Both installation paths best-effort install the bundled AgentRelay Skill for detected Claude Code, Codex and OpenCode installations. Installation makes the capability available but does **not** activate it in any repository.
 
 ## Quick start
 

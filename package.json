@@ -5,7 +5,7 @@
   "type": "module",
   "bin": { "relay": "bin/relay.js" },
   "main": "dist/cli.js",
-  "files": ["bin", "dist", "skills", "docs/skill-eval-matrix.md", "README.md", "README.zh-CN.md", "LICENSE"],
+  "files": ["bin", "dist", "scripts/install.sh", "skills", "docs/skill-eval-matrix.md", "README.md", "README.zh-CN.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

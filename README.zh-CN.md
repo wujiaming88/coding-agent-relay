@@ -32,9 +32,46 @@ AgentRelay 适用于执行权可能发生转移的任务，例如：
 
 ## 安装
 
+### 已发布的 npm 版本
+
+正式发布后建议安装明确版本：
+
 ```bash
-npm install -g agentrelay
+npm install -g agentrelay@<version>
 ```
+
+### 从官方 GitHub 源码快速安装
+
+在 npm 包发布前，先下载并审阅安装脚本，再执行：
+
+```bash
+curl -fsSLo /tmp/agentrelay-install.sh \
+  https://raw.githubusercontent.com/wujiaming88/coding-agent-relay/main/scripts/install.sh
+less /tmp/agentrelay-install.sh
+sh /tmp/agentrelay-install.sh
+```
+
+需要可复现安装时，应固定 release tag 或 commit：
+
+```bash
+AGENTRELAY_REF=<tag-or-commit> sh /tmp/agentrelay-install.sh
+```
+
+脚本要求 macOS 或 Linux、Node.js 20+、npm、tar，以及 curl 或 wget。它不会使用 `sudo`、修改 shell 配置或启用任何仓库。若 npm 全局目录不可由当前用户写入，可显式选择用户目录：
+
+```bash
+AGENTRELAY_NPM_PREFIX="$HOME/.local" sh /tmp/agentrelay-install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+也可以从可信的本地 checkout 安装，不再下载源码：
+
+```bash
+AGENTRELAY_SOURCE_DIR="$PWD" AGENTRELAY_NPM_PREFIX="$HOME/.local" \
+  sh scripts/install.sh
+```
+
+使用 `relay --version` 和 `relay skills install --target all` 验证或刷新 Skill。卸载 CLI 使用 `npm uninstall -g agentrelay`；若安装到 `$HOME/.local`，同时传入 `--prefix "$HOME/.local"`。如需移除 Skill，可另外删除 `~/.claude/skills/agentrelay`、`~/.codex/skills/agentrelay` 和 `~/.config/opencode/skills/agentrelay`。
 
 安装器会尽力探测本机的 Claude Code、Codex 和 OpenCode，并安装随包提供的 AgentRelay Skill。某个工具未安装或 Skill 目录不可写时，不会影响 CLI 本身的安装。
 
