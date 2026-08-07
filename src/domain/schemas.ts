@@ -10,6 +10,10 @@ function stringField(value: Record<string, unknown>, key: string, label: string)
   if (typeof value[key] !== 'string' || !value[key]) throw new RelayError(`${label}.${key} must be a non-empty string.`, ExitCode.Validation);
   return value[key];
 }
+export function safeIdentifier(value: string, label: string): string {
+  if (!/^[\p{Letter}\p{Number}][\p{Letter}\p{Number}._-]{0,199}$/u.test(value)) throw new RelayError(`${label} contains unsafe path characters.`, ExitCode.Security);
+  return value;
+}
 function schema(value: unknown, expected: string, label: string): Record<string, unknown> {
   const result = object(value, label);
   if (result.schema !== expected) throw new RelayError(`${label} uses unsupported schema ${String(result.schema)}; expected ${expected}.`, ExitCode.Validation);
@@ -25,5 +29,5 @@ export function parseEvent(value: unknown): RelayEvent {
   const v = schema(value, EVENT_SCHEMA, 'event'); stringField(v, 'id', 'event'); stringField(v, 'ts', 'event'); stringField(v, 'session_id', 'event'); stringField(v, 'kind', 'event'); return value as RelayEvent;
 }
 export function parsePacket(value: unknown): RelayPacket {
-  const v = schema(value, PACKET_SCHEMA, 'packet'); stringField(v, 'packet_id', 'packet'); stringField(v, 'session_id', 'packet'); object(v.repo, 'packet.repo'); object(v.task, 'packet.task'); object(v.handoff, 'packet.handoff'); return value as unknown as RelayPacket;
+  const v = schema(value, PACKET_SCHEMA, 'packet'); safeIdentifier(stringField(v, 'packet_id', 'packet'), 'packet.packet_id'); safeIdentifier(stringField(v, 'session_id', 'packet'), 'packet.session_id'); object(v.repo, 'packet.repo'); object(v.task, 'packet.task'); object(v.handoff, 'packet.handoff'); return value as unknown as RelayPacket;
 }
