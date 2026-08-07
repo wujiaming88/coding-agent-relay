@@ -1,0 +1,37 @@
+{
+  "name": "agentrelay",
+  "version": "0.1.0",
+  "description": "Portable, evidence-backed handoffs for AI coding work",
+  "type": "module",
+  "bin": { "relay": "bin/relay.js" },
+  "main": "dist/cli.js",
+  "files": ["bin", "dist", "skills", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/test/**/*.test.js",
+    "lint": "eslint src test",
+    "postinstall": "node bin/install-skills.js || true",
+    "prepack": "npm run build"
+  },
+  "engines": { "node": ">=20" },
+  "os": ["darwin", "linux"],
+  "dependencies": {
+    "@commander-js/extra-typings": "^14.0.0",
+    "yaml": "^2.8.1",
+    "yauzl": "^3.2.0",
+    "yazl": "^3.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.32.0",
+    "@types/node": "^22.17.0",
+    "@types/yauzl": "^2.10.3",
+    "@types/yazl": "^3.3.0",
+    "eslint": "^9.32.0",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.39.0"
+  },
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/wujiaming88/coding-agent-relay.git" },
+  "keywords": ["coding-agent", "handoff", "claude-code", "codex", "opencode"]
+}
