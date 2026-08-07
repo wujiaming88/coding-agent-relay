@@ -14,6 +14,12 @@ AgentRelay persists UTF-8 YAML and JSONL under `.agentrelay/`. Unknown schema ve
 
 Minor additions use optional fields. A breaking change requires a new schema identifier and explicit migration.
 
+### Context and freshness additions
+
+`task.updated` carries a typed batch of semantic changes (`objective`, `current_state`, `confidence`, `first_action`, and append-only task lists). A structured rejected attempt pairs `attempt` and `reason` in the same event. `decision.recorded` may include `data.rationale`; blockers carry stable IDs and are resolved by a later `blocker.resolved` event. These additions avoid a command per field while keeping the event stream append-only.
+
+New Packet v1 writers may add optional `source` metadata containing the meaningful event watermark, HEAD and worktree fingerprint. Verification entries may add `kind`, `source_command_id`, and `current_code`. Readers must treat Packets without `source` as freshness unknown, never as proven current. Resume prompts are derived from a reduced task snapshot; `evidence/events.jsonl` and `evidence/timeline.md` retain provenance and chronology.
+
 ## Bundle rules
 
 A Bundle is a ZIP containing metadata and evidence, never source code. Import rejects absolute paths, `..`, duplicate entries, symbolic links, oversized entries and checksum mismatches. Import never executes commands or modifies Git refs.

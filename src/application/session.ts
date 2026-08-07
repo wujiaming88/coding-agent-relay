@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ExitCode, RelayError } from '../errors.js';
 import { CONFIG_SCHEMA, EVENT_SCHEMA, SESSION_SCHEMA } from '../domain/types.js';
-import type { EventKind, RelayConfig, RelayEvent, RelaySession } from '../domain/types.js';
+import type { Confidence, EventKind, RelayConfig, RelayEvent, RelaySession, TaskUpdateData } from '../domain/types.js';
 import { runtime, timestampId, type Runtime } from '../domain/ids.js';
 import { scanText } from '../domain/secrets.js';
 import { branch, gitRoot, head, remoteUrl } from '../infrastructure/git.js';
@@ -42,14 +42,51 @@ export function makeEvent(session: RelaySession, kind: EventKind, summary: strin
   const event: RelayEvent = { schema: EVENT_SCHEMA, id: clock.id('evt'), ts: clock.now().toISOString(), session_id: session.id, actor: { type: process.env.AGENTRELAY_ACTOR === 'agent' ? 'agent' : 'human' }, source: 'cli', kind, summary };
   if (body) event.body = body; if (data) event.data = data; return event;
 }
-export async function recordFact(kind: 'note' | 'decision' | 'blocker', textInput: string, cwd = process.cwd(), clock: Runtime = runtime): Promise<RelayEvent> {
+export interface FactOptions { rationale?: string; cwd?: string; clock?: Runtime }
+export async function recordFact(kind: 'note' | 'decision' | 'blocker', textInput: string, cwdOrOptions: string | FactOptions = process.cwd(), legacyClock: Runtime = runtime): Promise<RelayEvent> {
+  const options = typeof cwdOrOptions === 'string' ? { cwd: cwdOrOptions, clock: legacyClock } : cwdOrOptions;
   const text = textInput.trim(); if (!text) throw new RelayError(`${kind} text must not be empty.`, ExitCode.Usage);
-  const root = await gitRoot(cwd); const store = new RepositoryStore(root); const config = await store.config(); const session = await store.session(); const findings = scanText(`${kind} input`, text, config.secret_ignore ?? []);
+  const rationale = options.rationale?.trim(); const root = await gitRoot(options.cwd); const store = new RepositoryStore(root); const config = await store.config(); const session = await store.session(); const clock = options.clock ?? runtime;
+  const sensitive = [text, rationale].filter((value): value is string => Boolean(value)).join('\n'); const findings = scanText(`${kind} input`, sensitive, config.secret_ignore ?? []);
   if (findings.length) throw new RelayError(`Refusing to record possible secret (${findings[0]?.kind ?? 'unknown'}). Remove or redact it first.`, ExitCode.Security);
-  const eventKind = ({ note: 'note.added', decision: 'decision.recorded', blocker: 'blocker.recorded' } as const)[kind]; const event = makeEvent(session, eventKind, text.slice(0, 160), text, kind === 'blocker' ? { resolved: false } : undefined, clock);
+  const eventKind = ({ note: 'note.added', decision: 'decision.recorded', blocker: 'blocker.recorded' } as const)[kind];
+  const data: Record<string, unknown> = {}; if (kind === 'decision' && rationale) data.rationale = rationale; if (kind === 'blocker') { data.blocker_id = clock.id('blk'); data.resolved = false; }
+  const event = makeEvent(session, eventKind, text.slice(0, 160), text, Object.keys(data).length ? data : undefined, clock);
   await store.appendJson(`sessions/${config.active_session}/events.jsonl`, event);
-  await store.appendText(`sessions/${config.active_session}/${kind}s.md`, `- ${event.ts}: ${text}\n`);
+  await store.appendText(`sessions/${config.active_session}/${kind}s.md`, `- ${event.ts} [${String(data.blocker_id ?? event.id)}]: ${text}${rationale ? ` — ${rationale}` : ''}\n`);
   return event;
+}
+
+export interface TaskUpdateInput {
+  objective?: string; currentState?: string; confidence?: Confidence; firstAction?: string;
+  doneDefinition?: string[]; completed?: string[]; notCompleted?: string[];
+  outOfScope?: string[]; nextSteps?: string[]; rejected?: string; reason?: string;
+}
+export async function updateTask(input: TaskUpdateInput, cwd = process.cwd(), clock: Runtime = runtime): Promise<RelayEvent> {
+  const clean = (value: string | undefined): string | undefined => value?.trim() || undefined;
+  const list = (values: string[] | undefined): string[] | undefined => { const items = values?.map((value) => value.trim()).filter(Boolean); return items?.length ? items : undefined; };
+  const rejected = clean(input.rejected); const reason = clean(input.reason); if (Boolean(rejected) !== Boolean(reason)) throw new RelayError('--rejected and --because must be supplied together.', ExitCode.Usage);
+  const objective = clean(input.objective); const currentState = clean(input.currentState); const firstAction = clean(input.firstAction); const doneDefinition = list(input.doneDefinition); const completed = list(input.completed); const notCompleted = list(input.notCompleted); const outOfScope = list(input.outOfScope); const nextSteps = list(input.nextSteps);
+  const data: TaskUpdateData = {
+    ...(objective ? { objective } : {}), ...(currentState ? { current_state: currentState } : {}),
+    ...(input.confidence ? { confidence: input.confidence } : {}), ...(firstAction ? { first_action: firstAction } : {}),
+    ...(doneDefinition ? { done_definition: doneDefinition } : {}), ...(completed ? { completed } : {}),
+    ...(notCompleted ? { not_completed: notCompleted } : {}), ...(outOfScope ? { out_of_scope: outOfScope } : {}),
+    ...(nextSteps ? { next_steps: nextSteps } : {}), ...(rejected && reason ? { rejected_attempt: { attempt: rejected, reason } } : {}),
+  };
+  if (!Object.keys(data).length) throw new RelayError('At least one task update option is required.', ExitCode.Usage);
+  const root = await gitRoot(cwd); const store = new RepositoryStore(root); const config = await store.config(); const session = await store.session(); const serialized = JSON.stringify(data); const findings = scanText('task update', serialized, config.secret_ignore ?? []);
+  if (findings.length) throw new RelayError(`Refusing to record possible secret (${findings[0]?.kind ?? 'unknown'}). Remove or redact it first.`, ExitCode.Security);
+  const event = makeEvent(session, 'task.updated', 'Updated structured task context', undefined, data as Record<string, unknown>, clock); await store.appendJson(`sessions/${config.active_session}/events.jsonl`, event); return event;
+}
+
+export async function resolveBlocker(blockerIdInput: string, reasonInput: string, cwd = process.cwd(), clock: Runtime = runtime): Promise<RelayEvent> {
+  const blockerId = blockerIdInput.trim(); const reason = reasonInput.trim(); if (!blockerId || !reason) throw new RelayError('Blocker ID and --because are required.', ExitCode.Usage);
+  const root = await gitRoot(cwd); const store = new RepositoryStore(root); const config = await store.config(); const session = await store.session(); const events = await store.events();
+  const created = events.find((event) => event.kind === 'blocker.recorded' && (event.data?.blocker_id === blockerId || event.id === blockerId)); if (!created) throw new RelayError(`Unknown blocker: ${blockerId}.`, ExitCode.State);
+  if (events.some((event) => event.kind === 'blocker.resolved' && event.data?.blocker_id === blockerId)) throw new RelayError(`Blocker ${blockerId} is already resolved.`, ExitCode.State);
+  const findings = scanText('blocker resolution', reason, config.secret_ignore ?? []); if (findings.length) throw new RelayError(`Refusing to record possible secret (${findings[0]?.kind ?? 'unknown'}). Remove or redact it first.`, ExitCode.Security);
+  const event = makeEvent(session, 'blocker.resolved', `Resolved ${blockerId}`, reason, { blocker_id: blockerId, resolution: reason }, clock); await store.appendJson(`sessions/${config.active_session}/events.jsonl`, event); await store.appendText(`sessions/${config.active_session}/blockers.md`, `- ${event.ts} [${blockerId}] resolved: ${reason}\n`); return event;
 }
 export async function clearSession(input: NodeJS.ReadableStream = process.stdin, output: NodeJS.WritableStream = process.stdout, cwd = process.cwd()): Promise<void> {
   if (!(input as NodeJS.ReadStream).isTTY) throw new RelayError('relay clear requires an interactive terminal.', ExitCode.State);

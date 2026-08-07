@@ -61,8 +61,13 @@ relay start "修复 payment webhook 重复处理"
 relay run --kind test -- npm test -- payment-webhook.test.ts
 
 # 记录交接所需的事实、决策和阻塞项
-relay decision "使用数据库唯一约束，而不是 Redis 锁"
-relay note "Redis 锁方案已放弃，因为测试结果不稳定"
+relay update --objective "让重复 webhook 投递保持幂等" \
+  --current "唯一约束已实现，迁移预检尚未完成" \
+  --completed "添加唯一约束" \
+  --remaining "添加迁移预检" \
+  --next "运行定向并发测试"
+relay decision "使用数据库唯一约束" --because "它能跨 worker 原子生效"
+relay update --rejected "Redis 锁" --because "锁过期让并发测试不稳定"
 relay blocker "迁移前需要检查历史数据中的重复 event ID"
 
 # 生成交接草稿和恢复提示词
@@ -167,12 +172,16 @@ relay clear
 
 ```bash
 relay run --kind <test|lint|build|command> [--shell bash|zsh] -- <command...>
+relay update [--objective ...] [--current ...] [--completed ...] [--remaining ...] [--next ...]
 relay note <text>
-relay decision <text>
+relay decision <text> [--because <rationale>]
 relay blocker <text>
+relay blocker --resolve <blocker-id> --because <resolution>
 ```
 
-`relay run` 会保留命令、起止时间、退出码、输出摘要和经过脱敏的日志。子命令失败时，Relay 仍会记录失败证据并返回非零状态。
+`relay run` 会保留命令、起止时间、退出码、输出摘要、经过脱敏的日志，以及执行时的 HEAD/worktree 指纹。子命令失败时，Relay 仍会记录失败证据并返回非零状态。
+
+`relay update` 是唯一新增的聚合式上下文命令。可在一次调用中批量记录目标、当前状态、完成/未完成工作、完成标准、范围边界、下一步和失败方案，避免为每个字段增加独立命令，也避免时间线被低价值更新淹没。
 
 ### 创建与恢复
 

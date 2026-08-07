@@ -41,9 +41,12 @@ Do not use `relay run` for routine inspection, ordinary read-only Git commands, 
 
 Use:
 
-- `relay note` for durable facts or rejected approaches that are not already clear from the code, diff, or command evidence;
-- `relay decision` for technical choices that constrain later work, including their rationale;
-- `relay blocker` when work cannot safely continue without external information or a human decision.
+- one batched `relay update` when objective, current state, completion, remaining work, scope, confidence, rejected approaches, or next actions materially change;
+- `relay note` for durable facts that are not already clear from the code, diff, command evidence, or structured task state;
+- `relay decision "..." --because "..."` for technical choices that constrain later work and their rationale;
+- `relay blocker` when work cannot safely continue without external information or a human decision, and `relay blocker --resolve <id> --because "..."` when it is resolved.
+
+Do not emit an update after every action. Combine related semantic changes in one invocation so the timeline stays concise.
 
 Examples:
 
@@ -51,9 +54,11 @@ Examples:
     relay run --kind lint -- npm run lint
     relay run --kind build -- npm run build
     relay run --kind command -- npm run typecheck
-    relay decision "Use X because Y"
-    relay note "Approach X failed because Y"
-    relay blocker "Need Z before changing the schema"
+    relay update --current "Constraint implemented" --completed "Added migration" --remaining "Add rollback test" --next "Run focused test"
+    relay update --rejected "Redis lock" --because "Lock expiry made concurrency tests nondeterministic"
+    relay decision "Use a database constraint" --because "It is atomic across workers"
+    relay blocker "Need approval before changing the schema"
+    relay blocker --resolve blk_123 --because "Approved in issue 42"
 
 ## Sensitive data
 

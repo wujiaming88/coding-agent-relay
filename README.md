@@ -28,8 +28,13 @@ The installer best-effort installs the bundled AgentRelay Skill for detected Cla
 cd your-git-repository
 relay start "Fix duplicate payment webhook processing"
 relay run --kind test -- npm test -- payment-webhook.test.ts
-relay decision "Use a database unique constraint instead of a Redis lock"
-relay note "The Redis lock approach was abandoned because tests were nondeterministic"
+relay update --objective "Make duplicate delivery idempotent" \
+  --current "Constraint implemented; migration precheck remains" \
+  --completed "Added the unique constraint" \
+  --remaining "Add migration precheck" \
+  --next "Run the focused concurrency test"
+relay decision "Use a database unique constraint" --because "It is atomic across workers"
+relay update --rejected "Redis lock" --because "Lock expiry made tests nondeterministic"
 relay blocker "Check historical duplicate event IDs before migration"
 relay create --to claude
 relay resume --to claude --copy
@@ -59,8 +64,11 @@ Import never checks out code, installs dependencies or executes commands from th
 ## Commands
 
 - `relay start <title>` — explicitly enable the repository and start a Session.
-- `relay run --kind <test|lint|build|command> [--shell bash|zsh] -- <command...>` — run and record evidence.
-- `relay note|decision|blocker <text>` — record durable context.
+- `relay run --kind <test|lint|build|command> [--shell bash|zsh] -- <command...>` — run and record evidence bound to the current code state.
+- `relay update [options]` — batch objective, current/completed/remaining work, scope, rejected approaches and next actions into one structured event.
+- `relay note <text>` — record a durable fact.
+- `relay decision <text> [--because <rationale>]` — record a technical decision.
+- `relay blocker <text>` / `relay blocker --resolve <id> --because <resolution>` — manage blocker lifecycle.
 - `relay create --to <claude|codex|opencode|human>` — create a local Packet draft.
 - `relay resume --to <target> [--copy]` — render the latest target prompt.
 - `relay export --mode branch --to teammate` — create a portable ZIP after quality and security checks.
@@ -72,5 +80,7 @@ Import never checks out code, installs dependencies or executes commands from th
 ## Privacy and quality
 
 AgentRelay is local-first: it has no service, telemetry or automatic upload. Session, Packet and import directories are added to `.gitignore`. Export scans notes, events and Git evidence for common secrets and blocks high-confidence findings. It also blocks an unreproducible remote handoff such as an unpushed or dirty branch. `--force-reason` can acknowledge overridable code-state risks but cannot bypass schema, archive or high-confidence secret protections.
+
+Packets preserve a chronological event timeline, include every recorded verification kind, and bind verification to the Git/worktree fingerprint on which it ran. `relay resume` refuses to serve a stale or legacy Packet whose freshness cannot be established; recreate it after new events or code changes.
 
 See [the protocol](docs/protocol.md), [the full product design](docs/agentrelay-design.md), and the [cross-host Skill evaluation matrix](docs/skill-eval-matrix.md).

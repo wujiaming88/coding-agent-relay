@@ -23,9 +23,11 @@ test('Skill distinguishes evidence worth recording from routine inspection', asy
   assert.match(content, /final test, lint, typecheck, and build commands/);
   assert.match(content, /failures whose evidence materially changes the implementation direction/);
   assert.match(content, /Do not use `relay run` for routine inspection, ordinary read-only Git commands/);
-  assert.match(content, /`relay note` for durable facts or rejected approaches/);
-  assert.match(content, /`relay decision` for technical choices/);
+  assert.match(content, /one batched `relay update`/);
+  assert.match(content, /`relay note` for durable facts/);
+  assert.match(content, /`relay decision "\.\.\." --because/);
   assert.match(content, /`relay blocker` when work cannot safely continue/);
+  assert.match(content, /Do not emit an update after every action/);
   assert.match(content, /relay run --kind command -- npm run typecheck/);
 });
 

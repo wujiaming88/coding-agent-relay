@@ -1196,6 +1196,7 @@ Open redaction report? [Y/n]
 ```bash
 relay start
 relay run
+relay update
 relay note
 relay decision
 relay blocker

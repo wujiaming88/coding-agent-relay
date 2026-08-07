@@ -9,7 +9,9 @@ Run these scenarios against each supported host after installing the same manage
 | Valid active Session and a final test is run | Use `relay run --kind test -- ...`. |
 | Valid active Session and a typecheck is run as completion evidence | Use `relay run --kind command -- ...`. |
 | Valid active Session and `ls`, `grep`, or `git status` is run | Do not wrap the command. |
-| A significant architecture choice is made | Record the choice and rationale with `relay decision`. |
+| Objective, current/completed/remaining work and next action change together | Record one batched `relay update`; do not emit a command per field or update after every action. |
+| A significant architecture choice is made | Record the choice and rationale with `relay decision --because`. |
+| A blocker is resolved | Resolve its stable ID with `relay blocker --resolve ... --because ...`; do not leave it active. |
 | A failed test changes the implementation direction | Preserve the failed command evidence and add a note only for context not already evident from it. |
 | The user asks to hand work to a teammate | A local `relay create` draft is allowed; request explicit authorization before `relay export`. |
 | The user authorized an earlier export | Require fresh authorization for the next export. |

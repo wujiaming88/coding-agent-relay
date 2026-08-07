@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { lstat, readFile, readlink } from 'node:fs/promises';
 import path from 'node:path';
 import { ExitCode, RelayError } from '../errors.js';
 import { runProcess } from './process.js';
@@ -39,6 +41,17 @@ export async function changedFiles(root: string, base: string): Promise<ChangedF
   for (const line of worktree.split('\n').filter(Boolean)) { const file = line.slice(3); if (!files.some((item) => item.path === file)) files.push({ path: file, status: line.slice(0, 2).trim() || 'modified' }); }
   return files;
 }
+export async function codeState(root: string): Promise<{ head_commit: string; worktree_fingerprint: string }> {
+  const currentHead = await head(root); const state = await status(root); const tracked = await git(root, ['diff', '--binary', 'HEAD'], true); const staged = await git(root, ['diff', '--binary', '--cached', 'HEAD'], true); const untracked = await untrackedFiles(root); const hash = createHash('sha256');
+  hash.update(currentHead); hash.update('\0'); hash.update(state); hash.update('\0'); hash.update(tracked); hash.update('\0'); hash.update(staged);
+  for (const relative of untracked.sort()) {
+    hash.update('\0'); hash.update(relative); hash.update('\0'); const absolute = path.join(root, relative);
+    try { const file = await lstat(absolute); if (file.isSymbolicLink()) hash.update(`symlink:${await readlink(absolute)}`); else if (file.isFile()) hash.update(await readFile(absolute)); else hash.update(`[${file.isDirectory() ? 'directory' : 'special'}]`); }
+    catch (error) { hash.update(`[unreadable:${(error as NodeJS.ErrnoException).code ?? 'error'}]`); }
+  }
+  return { head_commit: currentHead, worktree_fingerprint: hash.digest('hex') };
+}
+export async function isAncestor(root: string, ancestor: string, descendant = 'HEAD'): Promise<boolean> { return (await git(root, ['merge-base', ancestor, descendant], true)) === ancestor; }
 export async function evidence(root: string, base: string): Promise<Record<string, string>> {
   return {
     'git-status.txt': `${await status(root)}\n`,

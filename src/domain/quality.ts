@@ -13,8 +13,9 @@ export function buildQuality(packet: RelayPacket, findings: RedactionFinding[], 
   add('code_state', 'remote', Boolean(packet.repo.url), 'Git origin remote is recorded.', 'error', false);
   add('code_state', 'branch-pushed', packet.transfer.branch_pushed, 'Branch HEAD is pushed to its upstream.', 'error');
   add('code_state', 'clean-worktree', !statusText, 'Worktree is clean so remote branch reproduces the handoff.', 'error');
-  add('verification', 'test-recorded', packet.verification.commands.length > 0, 'A verification command is recorded.');
-  add('verification', 'last-test-passed', packet.verification.commands.at(-1)?.exit_code === 0, 'Latest verification command passed.');
+  add('verification', 'verification-recorded', packet.verification.commands.length > 0, 'A verification command is recorded.');
+  add('verification', 'last-verification-passed', packet.verification.commands.at(-1)?.exit_code === 0, 'Latest verification command passed.');
+  add('verification', 'current-code-verified', packet.verification.commands.some((command) => command.exit_code === 0 && command.current_code !== false), 'A successful verification covers the current code state.');
   add('security', 'secret-scan', findings.length === 0, findings.length ? `${findings.length} possible secret(s) found.` : 'Secret scan passed.', findings.some((f) => f.severity === 'error') ? 'error' : 'warning', false);
   return { schema: 'agentrelay.quality.v1', created_at: now, checks, errors: checks.filter((c) => c.severity === 'error').length, warnings: checks.filter((c) => c.severity === 'warning').length };
 }
