@@ -307,6 +307,7 @@ npm pack --dry-run
 - [英文 README](README.md)
 - [协议与 Schema](docs/protocol.md)
 - [完整产品与技术设计](docs/agentrelay-design.md)
+- [跨宿主 Skill 行为评测矩阵](docs/skill-eval-matrix.md)
 
 ## License
 

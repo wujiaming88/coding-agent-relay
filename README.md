@@ -73,4 +73,4 @@ Import never checks out code, installs dependencies or executes commands from th
 
 AgentRelay is local-first: it has no service, telemetry or automatic upload. Session, Packet and import directories are added to `.gitignore`. Export scans notes, events and Git evidence for common secrets and blocks high-confidence findings. It also blocks an unreproducible remote handoff such as an unpushed or dirty branch. `--force-reason` can acknowledge overridable code-state risks but cannot bypass schema, archive or high-confidence secret protections.
 
-See [the protocol](docs/protocol.md) and [the full product design](docs/agentrelay-design.md).
+See [the protocol](docs/protocol.md), [the full product design](docs/agentrelay-design.md), and the [cross-host Skill evaluation matrix](docs/skill-eval-matrix.md).
