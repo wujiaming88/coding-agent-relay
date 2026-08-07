@@ -1,5 +1,7 @@
 # AgentRelay
 
+**English** | [简体中文](README.zh-CN.md)
+
 AgentRelay turns in-progress AI coding work into portable, evidence-backed handoff bundles that another teammate or coding agent can resume without rediscovering context.
 
 Git carries code state. AgentRelay carries task context, decisions, failed approaches, verification evidence and the next action.
