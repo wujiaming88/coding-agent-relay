@@ -24,6 +24,8 @@ New Packet v1 writers may add optional `source` metadata containing the meaningf
 
 A Bundle is a ZIP containing metadata and evidence, never source code. Import rejects absolute paths, `..`, duplicate entries, symbolic links, oversized entries and checksum mismatches. Import never executes commands or modifies Git refs.
 
+The same Bundle may be imported independently by multiple repository clones. A successful import atomically updates a repository-local `latest-import` pointer. `relay verify --import` and `relay resume --import --to <target>` use that latest import without exposing its Packet ID; an optional explicit ID selects an older import. The pointer and selected Packet are validated and failures do not silently fall back. Resume reads the immutable prompt stored in the Bundle; it does not merge the Packet into the local Session, establish lineage, execute its instructions, or modify Git. Re-importing the same Packet into one clone is rejected rather than overwritten.
+
 ## Exit codes
 
 | Code | Meaning |

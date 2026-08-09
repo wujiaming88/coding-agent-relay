@@ -8,6 +8,7 @@ import { startSession, recordFact, resolveBlocker, updateTask } from '../src/app
 import { executeRecorded } from '../src/application/run-command.js';
 import { createPacket } from '../src/application/packet.js';
 import { packetFreshness } from '../src/application/freshness.js';
+import { loadResumePrompt } from '../src/application/resume.js';
 import { RepositoryStore } from '../src/infrastructure/repository-store.js';
 import type { Runtime } from '../src/domain/ids.js';
 
@@ -37,4 +38,14 @@ test('task update rejects incomplete rejected attempts without appending an even
 
 test('verification becomes stale when untracked content changes', async () => {
   const root = await repo(); const runtime = fixedRuntime(); await startSession('Fingerprint task', root, runtime); await writeFile(path.join(root, 'scratch.txt'), 'one'); await executeRecorded({ kind: 'build', command: [process.execPath, '-e', 'process.exit(0)'], cwd: root, clock: runtime }); await writeFile(path.join(root, 'scratch.txt'), 'two'); const packet = await createPacket(root, runtime); assert.equal(packet.packet.verification.commands[0]?.current_code, false); assert.match(packet.qualityText, /successful verification covers the current code state/);
+});
+
+test('local resume still rejects a stale Packet', async () => {
+  const root = await repo(); const runtime = fixedRuntime(); await startSession('Resume task', root, runtime); await createPacket(root, runtime); await recordFact('note', 'New local context', root, runtime);
+  await assert.rejects(loadResumePrompt('claude', undefined, root), /freshness is stale/);
+});
+
+test('implicit imported resume fails closed without a latest import pointer', async () => {
+  const root = await repo(); const runtime = fixedRuntime(); await startSession('No import task', root, runtime);
+  await assert.rejects(loadResumePrompt('claude', true, root), /ENOENT/);
 });

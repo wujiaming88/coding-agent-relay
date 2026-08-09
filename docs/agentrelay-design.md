@@ -326,15 +326,17 @@ git clone git@github.com:company/payment-service.git
 cd payment-service
 
 relay import ~/Downloads/agentrelay-payment-webhook.zip
-relay verify
+relay verify --import
 
 git fetch origin
 git checkout fix/payment-webhook-idempotency
 
-relay resume --to claude --copy
+relay resume --import --to claude --copy
 ```
 
 B 打开 Claude Code 后粘贴 Resume Prompt，即可继续。
+
+同一 Bundle 也可以分别发给 B、C 或更多参与者；每个 clone 独立 import 和 resume。某位参与者继续工作后可以导出新的 Bundle，再发送给其他人。AgentRelay 不要求用户维护 Packet 血缘，也不会自动合并 Session 上下文或 Git 状态；多人并行产生的冲突仍由参与者和 Git/PR 流程协调。
 
 ### 价值
 

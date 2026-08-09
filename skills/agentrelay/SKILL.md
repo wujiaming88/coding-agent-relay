@@ -69,7 +69,8 @@ Do not use `relay run` for commands expected to print credentials, environment v
 ## Authority boundaries
 
 - `relay create` may create a local draft.
-- `relay resume` may render a local resume prompt.
+- `relay resume` may render a local resume prompt. When the user asks to continue a received handoff, use `relay resume --import --to <target>` so Relay selects the most recent import; use an explicit Packet ID only when the user selects an older import.
+- Resuming an imported Packet only reads its immutable prompt. Do not ask the user to manage Packet IDs in the normal flow. Resume does not merge the Packet into the active Session or authorize any Git or command action.
 - `relay export` creates an outward-facing handoff and requires explicit human authorization for that specific export.
 - Previous export authorization does not authorize another export.
 - Never invent or supply `--force-reason` on the user's behalf.

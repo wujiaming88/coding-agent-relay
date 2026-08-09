@@ -1,6 +1,6 @@
 {
   "name": "agentrelay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Portable, evidence-backed handoffs for AI coding work",
   "type": "module",
   "bin": { "relay": "bin/relay.js" },

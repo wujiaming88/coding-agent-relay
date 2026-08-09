@@ -2,7 +2,7 @@ import { appendFile, chmod, lstat, mkdir, readFile, rename, rm, writeFile } from
 import path from 'node:path';
 import { parse as parseYaml, stringify as yaml } from 'yaml';
 import { ExitCode, RelayError } from '../errors.js';
-import { parseConfig, parseEvent, parsePacket, parseSession } from '../domain/schemas.js';
+import { parseConfig, parseEvent, parsePacket, parseSession, safeIdentifier } from '../domain/schemas.js';
 import type { RelayConfig, RelayEvent, RelayPacket, RelaySession } from '../domain/types.js';
 
 export class RepositoryStore {
@@ -25,5 +25,6 @@ export class RepositoryStore {
   async session(): Promise<RelaySession> { const c = await this.config(); return parseSession(await this.readYaml(`sessions/${c.active_session}/session.yml`)); }
   async events(): Promise<RelayEvent[]> { const c = await this.config(); try { const lines = (await this.readText(`sessions/${c.active_session}/events.jsonl`)).split('\n').filter(Boolean); return lines.map((line) => parseEvent(JSON.parse(line) as unknown)); } catch (error) { if (error instanceof SyntaxError) throw new RelayError(`Invalid events.jsonl: ${error.message}`, ExitCode.Validation); throw error; } }
   async latestPacket(): Promise<{ packet: RelayPacket; directory: string }> { const c = await this.config(); const latest = (await this.readText(`sessions/${c.active_session}/latest-packet`)).trim(); return { packet: parsePacket(await this.readYaml(`packets/${latest}/packet.yml`)), directory: latest }; }
+  async importedPacket(idInput?: string): Promise<{ packet: RelayPacket; directory: string }> { const id = idInput?.trim() || (await this.readText('latest-import')).trim(); const directory = safeIdentifier(id, 'import id'); const packet = parsePacket(await this.readYaml(`imports/${directory}/packet.yml`)); if (packet.packet_id !== directory) throw new RelayError(`Imported Packet ID ${packet.packet_id} does not match directory ${directory}.`, ExitCode.Validation); return { packet, directory }; }
   async clear(): Promise<void> { const state = await lstat(this.stateDir); if (state.isSymbolicLink() || !state.isDirectory()) throw new RelayError('Refusing to clear an unsafe .agentrelay path.', ExitCode.Security); await rm(this.stateDir, { recursive: true }); }
 }

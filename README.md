@@ -92,11 +92,11 @@ On the receiving machine, clone the same repository, explicitly enable a local s
 ```bash
 relay start "Receive handoff"
 relay import ~/Downloads/agentrelay-....zip
-relay verify --import <packet-id>
-relay resume --to claude
+relay verify --import
+relay resume --import --to claude
 ```
 
-Import never checks out code, installs dependencies or executes commands from the Bundle.
+Import never checks out code, installs dependencies or executes commands from the Bundle. The same Bundle can be imported independently by B, C, or more collaborators, and a later Bundle can be broadcast again. Bare `--import` selects the most recent successful import, so Packet IDs stay hidden unless someone explicitly selects an older import. This is intentionally simple fan-out: AgentRelay does not ask users to maintain Packet lineage or automatically merge Session context or Git state.
 
 ## Commands
 
@@ -107,10 +107,10 @@ Import never checks out code, installs dependencies or executes commands from th
 - `relay decision <text> [--because <rationale>]` — record a technical decision.
 - `relay blocker <text>` / `relay blocker --resolve <id> --because <resolution>` — manage blocker lifecycle.
 - `relay create --to <claude|codex|opencode|human>` — create a local Packet draft.
-- `relay resume --to <target> [--copy]` — render the latest target prompt.
+- `relay resume --to <target> [--import [packet-id]] [--copy]` — render the latest local prompt, the most recently imported prompt, or an explicitly selected older import.
 - `relay export --mode branch --to teammate` — create a portable ZIP after quality and security checks.
 - `relay import <bundle.zip>` — validate checksums and safely import metadata.
-- `relay verify [--import <packet-id>]` — compare local Git state with a Packet.
+- `relay verify [--import [packet-id]]` — compare local Git state with the latest local Packet, the most recent import, or a selected import.
 - `relay skills install [--target ...]` — install/update managed Skills.
 - `relay clear` — interactively and permanently remove `.agentrelay/`; agents must never run this.
 

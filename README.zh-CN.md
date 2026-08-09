@@ -174,7 +174,7 @@ cd <repository>
 relay start "接收 payment webhook 交接"
 
 relay import ~/Downloads/agentrelay-....zip
-relay verify --import <packet-id>
+relay verify --import
 ```
 
 按照验证结果获取并切换到交接分支后，生成目标 Agent 的提示词：
@@ -182,9 +182,11 @@ relay verify --import <packet-id>
 ```bash
 git fetch origin
 git checkout fix/payment-webhook-idempotency
-relay verify --import <packet-id>
-relay resume --to claude --copy
+relay verify --import
+relay resume --import --to claude --copy
 ```
+
+同一 Bundle 可以分别由 B、C 或更多参与者独立导入；任何参与者后续导出的新 Bundle 也可以再次广播。默认的 `--import` 会选择最近一次成功导入，用户不需要感知 Packet ID；只有需要选择更早的导入时才传入显式 ID。这是刻意保持简单的多人分发模型：用户不需要维护 Packet 血缘，AgentRelay 也不会自动合并 Session 上下文或 Git 状态。
 
 导入过程永远不会自动执行以下操作：
 
@@ -224,7 +226,7 @@ relay blocker --resolve <blocker-id> --because <resolution>
 
 ```bash
 relay create --to <claude|codex|opencode|human>
-relay resume --to <claude|codex|opencode|human> [--copy]
+relay resume --to <claude|codex|opencode|human> [--import [packet-id]] [--copy]
 relay quality
 ```
 
@@ -235,7 +237,7 @@ relay quality
 ```bash
 relay export --mode branch --to teammate [--output <directory>]
 relay import <bundle.zip>
-relay verify [--import <packet-id>]
+relay verify [--import [packet-id]]
 ```
 
 `relay export` 只支持 Branch Mode。对于允许人工接受的代码状态风险，可以使用 `--force-reason "<reason>"` 留下明确的覆盖原因；该选项不能绕过 Schema 损坏、ZIP 安全问题或高置信度 Secret 阻断。
